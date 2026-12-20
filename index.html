@@ -449,6 +449,115 @@
             display: block;
         }
 
+        /* --- Специфичные стили для нового режима «Визуальный контроль» --- */
+        .visual-control-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            pointer-events: none;
+            z-index: 5;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .lens-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* 3 концентрических круга с точками */
+        .dot-ring {
+            position: absolute;
+            border-radius: 50%;
+            transform-origin: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Внешний круг (большой) */
+        .ring-outer {
+            width: 82vw;
+            height: 82vw;
+            max-width: 390px;
+            max-height: 390px;
+            animation: rotateCW 24s linear infinite;
+        }
+
+        /* Средний круг */
+        .ring-middle {
+            width: 58vw;
+            height: 58vw;
+            max-width: 270px;
+            max-height: 270px;
+            animation: rotateCCW 18s linear infinite;
+        }
+
+        /* Внутренний круг (маленький) */
+        .ring-inner {
+            width: 34vw;
+            height: 34vw;
+            max-width: 160px;
+            max-height: 160px;
+            animation: rotateCW 14s linear infinite;
+        }
+
+        .ring-dot {
+            position: absolute;
+            border-radius: 50%;
+            animation: colorPulse 3s ease-in-out infinite;
+        }
+
+        /* Разные размеры точек */
+        .ring-outer .ring-dot {
+            width: 14px;
+            height: 14px;
+        }
+
+        .ring-middle .ring-dot {
+            width: 10px;
+            height: 10px;
+        }
+
+        .ring-inner .ring-dot {
+            width: 7px;
+            height: 7px;
+        }
+
+        /* Анимации вращения и переливания цветов */
+        @keyframes rotateCW {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes rotateCCW {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        @keyframes colorPulse {
+            0%, 100% {
+                background-color: #FFFF00; /* Ярко-жёлтый */
+                box-shadow: 0 0 10px #FFFF00, 0 0 2px #FFFF00;
+            }
+            33% {
+                background-color: #FF00FF; /* Пурпурный (магента) */
+                box-shadow: 0 0 10px #FF00FF, 0 0 2px #FF00FF;
+            }
+            66% {
+                background-color: #00FFFF; /* Неоновый голубой (циан) */
+                box-shadow: 0 0 10px #00FFFF, 0 0 2px #00FFFF;
+            }
+        }
+
         @media (max-width: 480px) {
             .chat-container {
                 max-width: 100%;
@@ -477,9 +586,19 @@
     <div class="chat-box" id="chatBox"></div>
 </div>
 
-<!-- Режим «Трафарет» -->
+<!-- Режим камеры (Трафарет / Визуальный контроль) -->
 <div id="stencilOverlay">
     <video id="cameraVideo" autoplay playsinline muted></video>
+    
+    <!-- Слой анимации визуального контроля (3 круга точек) -->
+    <div id="visualControlOverlay" class="visual-control-overlay">
+        <div class="lens-container">
+            <div class="dot-ring ring-outer" id="outerRing"></div>
+            <div class="dot-ring ring-middle" id="middleRing"></div>
+            <div class="dot-ring ring-inner" id="innerRing"></div>
+        </div>
+    </div>
+
     <div class="stencil-ui-overlay">
         <!-- Верхняя панель: Кнопки справа -->
         <div class="stencil-header-bar">
@@ -487,15 +606,15 @@
             <button class="black-pill-btn" onclick="exitStencilMode()">Выйти</button>
         </div>
 
-        <!-- Центральная область со слайдом -->
-        <div class="stencil-viewport">
+        <!-- Центральная область со слайдом (для Трафарета) -->
+        <div class="stencil-viewport" id="stencilViewport">
             <div class="stencil-slide-container" id="stencilSlideContainer">
                 <img id="stencilImage" src="" alt="" onerror="this.style.display='none'">
             </div>
         </div>
 
-        <!-- Нижняя панель: Кнопка Стоп и стрелки по центру экрана -->
-        <div class="stencil-footer-bar">
+        <!-- Нижняя панель: Кнопка Стоп и стрелки (только для Трафарета) -->
+        <div class="stencil-footer-bar" id="stencilFooterBar">
             <button class="stop-btn" onclick="stopSlideShow()">Стоп</button>
             <button class="round-nav-btn" onclick="prevSlide(event)">‹</button>
             <button class="round-nav-btn" onclick="nextSlide(event)">›</button>
@@ -520,6 +639,7 @@
     let maskTransitionTimeout = null;
     let isOfflineReady = false;
     let isRefreshingCache = false;
+    let isVisualControlMode = false;
 
     function buildRange(prefix, count, exclude = []) {
         const excludedSet = new Set(exclude);
@@ -564,8 +684,9 @@
             <button class="inline-tag-btn" onclick="selectCategory('Касса')">Касса</button>
             <button class="inline-tag-btn" onclick="selectCategory('Основное место продаж')">Основное место продаж</button>
             <button class="inline-tag-btn" onclick="selectCategory('Ассистирование по выкладке')">Ассистирование по выкладке</button>
+            <button class="inline-tag-btn" onclick="startVisualControlMode()">Визуальный контроль мест продаж</button>
         `;
-        addMessage("привет, выбери что тебя интересурует", 'bot', buttons);
+        addMessage("Привет, выбери что тебя интересует", 'bot', buttons);
     }
 
     function selectCategory(category) {
@@ -611,6 +732,7 @@
                 <button class="inline-tag-btn" onclick="selectOmp('stripe')">Перед тобой страйп лента или навеска?</button>
                 <button class="inline-tag-btn" onclick="selectOmp('gels_near')">Наши пены и гели + конкуренты, стоят только на стойке возле кассы, или стеллаже (или ДМП) за кассиром?</button>
                 <button class="inline-tag-btn" onclick="selectOmp('gels_diff')">Пены и гели дорогие стоят на кассе, дешевые стоят в торговом зале?</button>
+                <button class="inline-tag-btn" onclick="selectOmp('gift_sets')">На стеллаже со средствами Для бритья (или Ухода за полостью рта) стоят подарочные наборы? Или Весь стеллаж выложен, только в подарочных наборах?</button>
             `;
             setTimeout(() => {
                 const lastMsg = chatBox.lastElementChild;
@@ -721,6 +843,7 @@
         if (type === 'stripe') reply = "Выбери «Диспенсер»";
         if (type === 'gels_near') reply = "Выбери «Основное место продаж», Но не забудь сделать фото стеллажа с гигиеной в торговом зале";
         if (type === 'gels_diff') reply = "Выбери «Основное место продаж» для торгового зала, для кассы «Дисплей»";
+        if (type === 'gift_sets') reply = "Выбери «Основное место продаж»";
 
         addMessage(event.target.textContent, 'user');
         setTimeout(() => {
@@ -734,8 +857,76 @@
         startMenu();
     }
 
+    // Генерация точек для кругов Визуального контроля
+    function generateDotRings() {
+        const rings = [
+            { id: 'outerRing', count: 32 },
+            { id: 'middleRing', count: 24 },
+            { id: 'innerRing', count: 16 }
+        ];
+
+        rings.forEach(r => {
+            const container = document.getElementById(r.id);
+            container.innerHTML = '';
+            for (let i = 0; i < r.count; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'ring-dot';
+                const angle = (i / r.count) * 2 * Math.PI;
+                const percentRadius = 50; // по краю окружности
+                const x = 50 + percentRadius * Math.cos(angle);
+                const y = 50 + percentRadius * Math.sin(angle);
+                dot.style.left = `${x}%`;
+                dot.style.top = `${y}%`;
+                dot.style.transform = 'translate(-50%, -50%)';
+                // Сдвиг фазы анимации, чтобы точки мигали разноцветно вразнобой
+                dot.style.animationDelay = `${(i % 3) * -1.0}s`;
+                container.appendChild(dot);
+            }
+        });
+    }
+
+    // Запуск режима «Визуальный контроль мест продаж»
+    async function startVisualControlMode() {
+        addMessage("Визуальный контроль мест продаж", 'user');
+        isVisualControlMode = true;
+
+        const overlay = document.getElementById('stencilOverlay');
+        const video = document.getElementById('cameraVideo');
+        const visualOverlay = document.getElementById('visualControlOverlay');
+        const slideViewport = document.getElementById('stencilViewport');
+        const footerBar = document.getElementById('stencilFooterBar');
+
+        // Скрываем элементы трафарета, показываем круги визуального контроля
+        slideViewport.style.display = 'none';
+        footerBar.style.display = 'none';
+        visualOverlay.style.display = 'flex';
+        overlay.style.display = 'flex';
+
+        generateDotRings();
+
+        try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { exact: "environment" } },
+                audio: false
+            });
+        } catch (err) {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: false
+                });
+            } catch (fallbackErr) {
+                alert("Не удалось получить доступ к камере.");
+                exitStencilMode();
+                return;
+            }
+        }
+        video.srcObject = mediaStream;
+    }
+
     // --- Логика режима «Трафарет» ---
     async function openStencilMode(categoryKey) {
+        isVisualControlMode = false;
         currentCategoryKey = categoryKey;
         activeStencilImages = categoryMasks[categoryKey] || ['G1.PNG'];
         currentStencilIndex = 0;
@@ -755,8 +946,15 @@
 
         const overlay = document.getElementById('stencilOverlay');
         const video = document.getElementById('cameraVideo');
-        
+        const visualOverlay = document.getElementById('visualControlOverlay');
+        const slideViewport = document.getElementById('stencilViewport');
+        const footerBar = document.getElementById('stencilFooterBar');
+
+        visualOverlay.style.display = 'none';
+        slideViewport.style.display = 'flex';
+        footerBar.style.display = 'flex';
         overlay.style.display = 'flex';
+
         updateStencilImage(false);
 
         try {
@@ -866,7 +1064,9 @@
     function openInstruction() {
         const islandInner = document.getElementById('islandContentInner');
         
-        if (currentCategoryKey === 'female_cassette') {
+        if (isVisualControlMode) {
+            islandInner.innerHTML = `При помощи анимационных эффектов этот режим позволяет пользователю лучше использовать свои органы визуального восприятия и ориентации. Наводи камеру на места продаж для поиска товаров конкурентов и их паразитных навесок и иных дисплеев, которые находятся на нашем оборудовании или в нашем оборудовании. Наши конкуренты это любые другие бритвы, кассеты к ним, и одноразовые бритвы, и их пены, гели, средства после бритья . А также зубные пасты и щетки, зубные нити или электрощетки, ополаскиватели для рта.`;
+        } else if (currentCategoryKey === 'female_cassette') {
             islandInner.innerHTML = `
                 Веди камеру, через каждый столбик пары СКЮ, слево на право<br>
                 <img src="schema1.PNG" class="instruction-schema" alt="Схема слева направо" onerror="this.style.display='none'"><br>
@@ -892,9 +1092,11 @@
 
     function closeInstruction() {
         document.getElementById('instructionIsland').style.display = 'none';
-        currentStencilIndex = 0;
-        updateStencilImage(false);
-        startTimer();
+        if (!isVisualControlMode) {
+            currentStencilIndex = 0;
+            updateStencilImage(false);
+            startTimer();
+        }
     }
 
     function exitStencilMode() {
@@ -919,6 +1121,7 @@
 
         video.srcObject = null;
         overlay.style.display = 'none';
+        isVisualControlMode = false;
     }
 
     // --- Liquid Glass индикатор офлайн-кэша и обновление данных ---
@@ -993,13 +1196,19 @@
                             await cache.put(url, response.clone());
                         }
                     } catch (e) {
-                        // Пропускаем недоступные при запросе файлы без остановки цикла
+                        // Пропускаем недоступные файлы
                     }
                 }
             }
 
             setOfflineRingState(true);
-            addMessage("Кэши, маски и данные обновлены.", 'bot');
+            addMessage("Кэши, маски и данные обновлены. Перезагрузка страницы...", 'bot');
+            
+            // Принудительно перезагружаем страницу для полного обновления памяти и сервис-воркера
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+
         } catch (err) {
             setOfflineRingState(false);
             addMessage("Не удалось полностью обновить данные. Проверьте подключение к сети.", 'bot');
