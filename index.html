@@ -449,7 +449,7 @@
             display: block;
         }
 
-        /* --- Специфичные стили для нового режима «Визуальный контроль» --- */
+        /* --- Специфичные стили для режима «Визуальный контроль» --- */
         .visual-control-overlay {
             position: absolute;
             top: 0;
@@ -473,7 +473,7 @@
             overflow: hidden;
         }
 
-        /* 3 концентрических круга с точками */
+        /* 3 концентрических круга с точками (широкая периферийная рамка по краям) */
         .dot-ring {
             position: absolute;
             border-radius: 50%;
@@ -483,30 +483,30 @@
             align-items: center;
         }
 
-        /* Внешний круг (большой) */
+        /* Внешний круг (выходит за края экрана, обрамляет периферию) */
         .ring-outer {
-            width: 82vw;
-            height: 82vw;
-            max-width: 390px;
-            max-height: 390px;
+            width: 150vw;
+            height: 150vw;
+            max-width: 720px;
+            max-height: 720px;
             animation: rotateCW 24s linear infinite;
         }
 
-        /* Средний круг */
+        /* Средний круг (идёт ближе к краям экрана) */
         .ring-middle {
-            width: 58vw;
-            height: 58vw;
-            max-width: 270px;
-            max-height: 270px;
+            width: 118vw;
+            height: 118vw;
+            max-width: 560px;
+            max-height: 560px;
             animation: rotateCCW 18s linear infinite;
         }
 
-        /* Внутренний круг (маленький) */
+        /* Внутренний круг (оставляет широкий чистый центр для обзора всего места продаж) */
         .ring-inner {
-            width: 34vw;
-            height: 34vw;
-            max-width: 160px;
-            max-height: 160px;
+            width: 86vw;
+            height: 86vw;
+            max-width: 410px;
+            max-height: 410px;
             animation: rotateCW 14s linear infinite;
         }
 
@@ -860,9 +860,9 @@
     // Генерация точек для кругов Визуального контроля
     function generateDotRings() {
         const rings = [
-            { id: 'outerRing', count: 32 },
-            { id: 'middleRing', count: 24 },
-            { id: 'innerRing', count: 16 }
+            { id: 'outerRing', count: 44 },
+            { id: 'middleRing', count: 34 },
+            { id: 'innerRing', count: 24 }
         ];
 
         rings.forEach(r => {
