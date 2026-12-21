@@ -458,7 +458,7 @@
             height: 100%;
             display: none;
             pointer-events: none;
-            z-index: 5;
+            z-index: 1; /* Под панелью с тумблерами (z-index: 2) */
             justify-content: center;
             align-items: center;
         }
@@ -489,7 +489,7 @@
             height: 150vw;
             max-width: 720px;
             max-height: 720px;
-            animation: rotateCW 24s linear infinite;
+            animation: rotateCW 60s linear infinite;
         }
 
         /* Средний круг (идёт ближе к краям экрана) */
@@ -498,7 +498,7 @@
             height: 118vw;
             max-width: 560px;
             max-height: 560px;
-            animation: rotateCCW 18s linear infinite;
+            animation: rotateCCW 48s linear infinite;
         }
 
         /* Внутренний круг (оставляет широкий чистый центр для обзора всего места продаж) */
@@ -507,13 +507,14 @@
             height: 86vw;
             max-width: 410px;
             max-height: 410px;
-            animation: rotateCW 14s linear infinite;
+            animation: rotateCW 36s linear infinite;
         }
 
         .ring-dot {
             position: absolute;
             border-radius: 50%;
-            animation: colorPulse 3s ease-in-out infinite;
+            background-color: #00FFFF;
+            box-shadow: 0 0 8px rgba(0, 255, 255, 0.85), 0 0 2px #00FFFF;
         }
 
         /* Разные размеры точек */
@@ -532,7 +533,7 @@
             height: 7px;
         }
 
-        /* Анимации вращения и переливания цветов */
+        /* Анимации медленного вращения */
         @keyframes rotateCW {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
@@ -541,21 +542,6 @@
         @keyframes rotateCCW {
             from { transform: rotate(360deg); }
             to { transform: rotate(0deg); }
-        }
-
-        @keyframes colorPulse {
-            0%, 100% {
-                background-color: #FFFF00; /* Ярко-жёлтый */
-                box-shadow: 0 0 10px #FFFF00, 0 0 2px #FFFF00;
-            }
-            33% {
-                background-color: #FF00FF; /* Пурпурный (магента) */
-                box-shadow: 0 0 10px #FF00FF, 0 0 2px #FF00FF;
-            }
-            66% {
-                background-color: #00FFFF; /* Неоновый голубой (циан) */
-                box-shadow: 0 0 10px #00FFFF, 0 0 2px #00FFFF;
-            }
         }
 
         @media (max-width: 480px) {
@@ -878,8 +864,6 @@
                 dot.style.left = `${x}%`;
                 dot.style.top = `${y}%`;
                 dot.style.transform = 'translate(-50%, -50%)';
-                // Сдвиг фазы анимации, чтобы точки мигали разноцветно вразнобой
-                dot.style.animationDelay = `${(i % 3) * -1.0}s`;
                 container.appendChild(dot);
             }
         });
