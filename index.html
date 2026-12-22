@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-192.png">
     <title>Ассистент мерчендайзера</title>
     <style>
         * {
@@ -458,7 +461,7 @@
             height: 100%;
             display: none;
             pointer-events: none;
-            z-index: 1; /* Под панелью с тумблерами (z-index: 2) */
+            z-index: 1;
             justify-content: center;
             align-items: center;
         }
@@ -473,7 +476,6 @@
             overflow: hidden;
         }
 
-        /* 3 концентрических круга с точками (широкая периферийная рамка по краям) */
         .dot-ring {
             position: absolute;
             border-radius: 50%;
@@ -483,7 +485,6 @@
             align-items: center;
         }
 
-        /* Внешний круг (выходит за края экрана, обрамляет периферию) */
         .ring-outer {
             width: 150vw;
             height: 150vw;
@@ -492,7 +493,6 @@
             animation: rotateCW 60s linear infinite;
         }
 
-        /* Средний круг (идёт ближе к краям экрана) */
         .ring-middle {
             width: 118vw;
             height: 118vw;
@@ -501,7 +501,6 @@
             animation: rotateCCW 48s linear infinite;
         }
 
-        /* Внутренний круг (оставляет широкий чистый центр для обзора всего места продаж) */
         .ring-inner {
             width: 86vw;
             height: 86vw;
@@ -517,7 +516,6 @@
             box-shadow: 0 0 8px rgba(0, 255, 255, 0.85), 0 0 2px #00FFFF;
         }
 
-        /* Разные размеры точек */
         .ring-outer .ring-dot {
             width: 14px;
             height: 14px;
@@ -533,7 +531,6 @@
             height: 7px;
         }
 
-        /* Анимации медленного вращения */
         @keyframes rotateCW {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
@@ -647,6 +644,57 @@
         'female_cassette': buildRange('WC', 16, [2, 4, 6, 8, 9, 11, 12, 14, 16]),
         'female_single': buildRange('WS', 4)
     };
+
+    // --- Автоматический подбор оптимального качества камеры (минимум 720p HD) ---
+    function getOptimalCameraConstraints() {
+        const cores = navigator.hardwareConcurrency || 4;
+        const memory = navigator.deviceMemory || 4; // На iOS/Safari undefined -> считаем 4 ГБ
+        const physicalWidth = (window.screen.width || 390) * (window.devicePixelRatio || 2);
+
+        // Базовый минимальный порог для чёткого распознавания товаров на полке — HD (720p)
+        let idealWidth = 1280;
+        let idealHeight = 720;
+
+        if (cores >= 6 && memory >= 4 && physicalWidth >= 1080) {
+            // Мощный/современный смартфон с экраном высокой плотности: Full HD
+            idealWidth = 1920;
+            idealHeight = 1080;
+        } else if (cores >= 4 && memory >= 4 && physicalWidth >= 750) {
+            // Средний смартфон: чёткий баланс детализации и производительности
+            idealWidth = 1600;
+            idealHeight = 900;
+        } else {
+            // Слабое/бюджетное устройство: не опускаемся ниже чистого HD 720p
+            idealWidth = 1280;
+            idealHeight = 720;
+        }
+
+        return {
+            video: {
+                facingMode: { exact: "environment" },
+                width: { ideal: idealWidth },
+                height: { ideal: idealHeight }
+            },
+            audio: false
+        };
+    }
+
+    async function startCameraStream() {
+        const constraints = getOptimalCameraConstraints();
+        try {
+            return await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (err) {
+            // Запасной вариант, если устройство не поддерживает exact: "environment" (например, ПК или нестандартный браузер)
+            return await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "environment",
+                    width: constraints.video.width,
+                    height: constraints.video.height
+                },
+                audio: false
+            });
+        }
+    }
 
     function addMessage(text, sender, htmlButtons = null) {
         const msgDiv = document.createElement('div');
@@ -843,7 +891,6 @@
         startMenu();
     }
 
-    // Генерация точек для кругов Визуального контроля
     function generateDotRings() {
         const rings = [
             { id: 'outerRing', count: 44 },
@@ -858,7 +905,7 @@
                 const dot = document.createElement('div');
                 dot.className = 'ring-dot';
                 const angle = (i / r.count) * 2 * Math.PI;
-                const percentRadius = 50; // по краю окружности
+                const percentRadius = 50;
                 const x = 50 + percentRadius * Math.cos(angle);
                 const y = 50 + percentRadius * Math.sin(angle);
                 dot.style.left = `${x}%`;
@@ -880,7 +927,6 @@
         const slideViewport = document.getElementById('stencilViewport');
         const footerBar = document.getElementById('stencilFooterBar');
 
-        // Скрываем элементы трафарета, показываем круги визуального контроля
         slideViewport.style.display = 'none';
         footerBar.style.display = 'none';
         visualOverlay.style.display = 'flex';
@@ -889,21 +935,11 @@
         generateDotRings();
 
         try {
-            mediaStream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { exact: "environment" } },
-                audio: false
-            });
+            mediaStream = await startCameraStream();
         } catch (err) {
-            try {
-                mediaStream = await navigator.mediaDevices.getUserMedia({
-                    video: true,
-                    audio: false
-                });
-            } catch (fallbackErr) {
-                alert("Не удалось получить доступ к камере.");
-                exitStencilMode();
-                return;
-            }
+            alert("Не удалось получить доступ к камере.");
+            exitStencilMode();
+            return;
         }
         video.srcObject = mediaStream;
     }
@@ -942,21 +978,11 @@
         updateStencilImage(false);
 
         try {
-            mediaStream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { exact: "environment" } },
-                audio: false
-            });
+            mediaStream = await startCameraStream();
         } catch (err) {
-            try {
-                mediaStream = await navigator.mediaDevices.getUserMedia({
-                    video: true,
-                    audio: false
-                });
-            } catch (fallbackErr) {
-                alert("Не удалось получить доступ к камере.");
-                exitStencilMode();
-                return;
-            }
+            alert("Не удалось получить доступ к камере.");
+            exitStencilMode();
+            return;
         }
         video.srcObject = mediaStream;
 
@@ -1188,7 +1214,6 @@
             setOfflineRingState(true);
             addMessage("Кэши, маски и данные обновлены. Перезагрузка страницы...", 'bot');
             
-            // Принудительно перезагружаем страницу для полного обновления памяти и сервис-воркера
             setTimeout(() => {
                 window.location.reload();
             }, 1000);
