@@ -454,7 +454,7 @@
             display: block;
         }
 
-        /* --- Новый эффект «Жидкое стекло» для режима «Визуальный контроль» --- */
+        /* --- Эффект «Жидкое стекло» для режима «Визуальный контроль» --- */
         .visual-control-overlay {
             position: absolute;
             top: 0;
@@ -474,22 +474,7 @@
             height: 100%;
             backdrop-filter: blur(16px) saturate(150%);
             -webkit-backdrop-filter: blur(16px) saturate(150%);
-            opacity: 0.6; /* 60% прозрачности / интенсивности эффекта */
-            /* Вырезаем чистую зону обзора в центре (бинокулярная область видимости) */
-            -webkit-mask-image: radial-gradient(
-                ellipse 54% 44% at 50% 50%,
-                transparent 0%,
-                transparent 58%,
-                rgba(0, 0, 0, 0.35) 75%,
-                rgba(0, 0, 0, 1) 100%
-            );
-            mask-image: radial-gradient(
-                ellipse 54% 44% at 50% 50%,
-                transparent 0%,
-                transparent 58%,
-                rgba(0, 0, 0, 0.35) 75%,
-                rgba(0, 0, 0, 1) 100%
-            );
+            opacity: 0.5; /* 50% прозрачности / интенсивности эффекта */
             animation: liquidGlassBreath 12s ease-in-out infinite;
             will-change: background-color, opacity;
         }
@@ -498,28 +483,28 @@
         @keyframes liquidGlassBreath {
             0% {
                 background-color: rgba(0, 255, 255, 0.38); /* Неоновый голубой */
-                opacity: 0.52;
+                opacity: 0.44;
             }
             20% {
-                opacity: 0.65; /* Вдох */
+                opacity: 0.55; /* Вдох */
             }
             33% {
                 background-color: rgba(123, 44, 191, 0.38); /* Фиолетовый */
-                opacity: 0.50; /* Выдох */
+                opacity: 0.42; /* Выдох */
             }
             53% {
-                opacity: 0.65; /* Вдох */
+                opacity: 0.55; /* Вдох */
             }
             66% {
                 background-color: rgba(0, 119, 255, 0.38); /* Глубокий синий */
-                opacity: 0.50; /* Выдох */
+                opacity: 0.42; /* Выдох */
             }
             86% {
-                opacity: 0.65; /* Вдох */
+                opacity: 0.55; /* Вдох */
             }
             100% {
                 background-color: rgba(0, 255, 255, 0.38); /* Возврат к неоновому голубому */
-                opacity: 0.52;
+                opacity: 0.44;
             }
         }
 
@@ -864,6 +849,48 @@
         startMenu();
     }
 
+    // --- Динамический расчёт площади чистого обзора под любой телефон/планшет ---
+    function updateVisualControlMask() {
+        const blurLayer = document.querySelector('.liquid-glass-blur');
+        if (!blurLayer) return;
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        // Горизонтальный радиус — 48% от реальной ширины экрана
+        let rx = Math.round(w * 0.48);
+        // Вертикальный радиус — строго в пропорции 180° : 130° (~1.4 : 1)
+        let ry = Math.round(rx / 1.4);
+
+        // Страховка на случай горизонтальной ориентации или широкого планшета
+        const maxRy = Math.round(h * 0.42);
+        if (ry > maxRy) {
+            ry = maxRy;
+            rx = Math.round(ry * 1.4);
+        }
+
+        const maskValue = `radial-gradient(
+            ellipse ${rx}px ${ry}px at 50% 50%,
+            transparent 0%,
+            transparent 58%,
+            rgba(0, 0, 0, 0.35) 75%,
+            rgba(0, 0, 0, 1) 100%
+        )`;
+
+        blurLayer.style.webkitMaskImage = maskValue;
+        blurLayer.style.maskImage = maskValue;
+    }
+
+    // Автоматический пересчёт при повороте экрана или изменении размера окна
+    window.addEventListener('resize', () => {
+        if (isVisualControlMode) updateVisualControlMask();
+    });
+    window.addEventListener('orientationchange', () => {
+        if (isVisualControlMode) {
+            setTimeout(updateVisualControlMask, 150);
+        }
+    });
+
     // Запуск режима «Визуальный контроль мест продаж»
     async function startVisualControlMode() {
         addMessage("Визуальный контроль мест продаж", 'user');
@@ -879,6 +906,8 @@
         footerBar.style.display = 'none';
         visualOverlay.style.display = 'block';
         overlay.style.display = 'flex';
+
+        updateVisualControlMask();
 
         try {
             mediaStream = await startCameraStream();
