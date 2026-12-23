@@ -474,7 +474,7 @@
             height: 100%;
             backdrop-filter: blur(16px) saturate(150%);
             -webkit-backdrop-filter: blur(16px) saturate(150%);
-            opacity: 0.5; /* 50% прозрачности / интенсивности эффекта */
+            opacity: 0.35; /* 35% прозрачности / интенсивности эффекта */
             animation: liquidGlassBreath 12s ease-in-out infinite;
             will-change: background-color, opacity;
         }
@@ -483,28 +483,28 @@
         @keyframes liquidGlassBreath {
             0% {
                 background-color: rgba(0, 255, 255, 0.38); /* Неоновый голубой */
-                opacity: 0.44;
+                opacity: 0.30;
             }
             20% {
-                opacity: 0.55; /* Вдох */
+                opacity: 0.40; /* Вдох */
             }
             33% {
                 background-color: rgba(123, 44, 191, 0.38); /* Фиолетовый */
-                opacity: 0.42; /* Выдох */
+                opacity: 0.28; /* Выдох */
             }
             53% {
-                opacity: 0.55; /* Вдох */
+                opacity: 0.40; /* Вдох */
             }
             66% {
                 background-color: rgba(0, 119, 255, 0.38); /* Глубокий синий */
-                opacity: 0.42; /* Выдох */
+                opacity: 0.28; /* Выдох */
             }
             86% {
-                opacity: 0.55; /* Вдох */
+                opacity: 0.40; /* Вдох */
             }
             100% {
                 background-color: rgba(0, 255, 255, 0.38); /* Возврат к неоновому голубому */
-                opacity: 0.44;
+                opacity: 0.30;
             }
         }
 
@@ -807,7 +807,7 @@
             let reply = "";
             if (type === 'around') reply = "Выбирай «Одиночная прикасса» и выбери сторону А1 (даже если фоткаешь сторону С или А2 острова)";
             if (type === 'no_equipment') reply = "Выбирай «Пустая прикасса»";
-            if (type === 'magnit_cosmetic') reply = "Выбери сторону С и делай фотки в одну сцену";
+            if (type === 'magnit_cosmetic') reply = "Выбирай сторону С и делай фотки в одну сцену";
 
             setTimeout(() => {
                 const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
