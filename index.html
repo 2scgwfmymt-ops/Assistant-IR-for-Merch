@@ -269,7 +269,7 @@
 
         .stencil-ui-overlay {
             position: relative;
-            z-index: 2;
+            z-index: 10; /* Всегда поверх жидкого стекла и любых эффектов */
             width: 100%;
             height: 100%;
             display: flex;
@@ -287,6 +287,8 @@
             pointer-events: auto;
             width: 100%;
             padding: 0 4px;
+            position: relative;
+            z-index: 11;
         }
 
         .black-pill-btn {
@@ -452,7 +454,7 @@
             display: block;
         }
 
-        /* --- Специфичные стили для режима «Визуальный контроль» --- */
+        /* --- Новый эффект «Жидкое стекло» для режима «Визуальный контроль» --- */
         .visual-control-overlay {
             position: absolute;
             top: 0;
@@ -461,84 +463,64 @@
             height: 100%;
             display: none;
             pointer-events: none;
-            z-index: 1;
-            justify-content: center;
-            align-items: center;
+            z-index: 2; /* Под панелью с тумблерами (z-index: 10) */
         }
 
-        .lens-container {
-            position: relative;
+        .liquid-glass-blur {
+            position: absolute;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
+            backdrop-filter: blur(16px) saturate(150%);
+            -webkit-backdrop-filter: blur(16px) saturate(150%);
+            opacity: 0.6; /* 60% прозрачности / интенсивности эффекта */
+            /* Вырезаем чистую зону обзора в центре (бинокулярная область видимости) */
+            -webkit-mask-image: radial-gradient(
+                ellipse 54% 44% at 50% 50%,
+                transparent 0%,
+                transparent 58%,
+                rgba(0, 0, 0, 0.35) 75%,
+                rgba(0, 0, 0, 1) 100%
+            );
+            mask-image: radial-gradient(
+                ellipse 54% 44% at 50% 50%,
+                transparent 0%,
+                transparent 58%,
+                rgba(0, 0, 0, 0.35) 75%,
+                rgba(0, 0, 0, 1) 100%
+            );
+            animation: liquidGlassBreath 12s ease-in-out infinite;
+            will-change: background-color, opacity;
         }
 
-        .dot-ring {
-            position: absolute;
-            border-radius: 50%;
-            transform-origin: center;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .ring-outer {
-            width: 150vw;
-            height: 150vw;
-            max-width: 720px;
-            max-height: 720px;
-            animation: rotateCW 60s linear infinite;
-        }
-
-        .ring-middle {
-            width: 118vw;
-            height: 118vw;
-            max-width: 560px;
-            max-height: 560px;
-            animation: rotateCCW 48s linear infinite;
-        }
-
-        .ring-inner {
-            width: 86vw;
-            height: 86vw;
-            max-width: 410px;
-            max-height: 410px;
-            animation: rotateCW 36s linear infinite;
-        }
-
-        .ring-dot {
-            position: absolute;
-            border-radius: 50%;
-            background-color: #00FFFF;
-            box-shadow: 0 0 8px rgba(0, 255, 255, 0.85), 0 0 2px #00FFFF;
-        }
-
-        .ring-outer .ring-dot {
-            width: 14px;
-            height: 14px;
-        }
-
-        .ring-middle .ring-dot {
-            width: 10px;
-            height: 10px;
-        }
-
-        .ring-inner .ring-dot {
-            width: 7px;
-            height: 7px;
-        }
-
-        @keyframes rotateCW {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        @keyframes rotateCCW {
-            from { transform: rotate(360deg); }
-            to { transform: rotate(0deg); }
+        /* Плавная и медленная анимация «вдох и выдох» тремя цветами */
+        @keyframes liquidGlassBreath {
+            0% {
+                background-color: rgba(0, 255, 255, 0.38); /* Неоновый голубой */
+                opacity: 0.52;
+            }
+            20% {
+                opacity: 0.65; /* Вдох */
+            }
+            33% {
+                background-color: rgba(123, 44, 191, 0.38); /* Фиолетовый */
+                opacity: 0.50; /* Выдох */
+            }
+            53% {
+                opacity: 0.65; /* Вдох */
+            }
+            66% {
+                background-color: rgba(0, 119, 255, 0.38); /* Глубокий синий */
+                opacity: 0.50; /* Выдох */
+            }
+            86% {
+                opacity: 0.65; /* Вдох */
+            }
+            100% {
+                background-color: rgba(0, 255, 255, 0.38); /* Возврат к неоновому голубому */
+                opacity: 0.52;
+            }
         }
 
         @media (max-width: 480px) {
@@ -573,17 +555,13 @@
 <div id="stencilOverlay">
     <video id="cameraVideo" autoplay playsinline muted></video>
     
-    <!-- Слой анимации визуального контроля (3 круга точек) -->
+    <!-- Слой замыливания краёв «Жидкое стекло» -->
     <div id="visualControlOverlay" class="visual-control-overlay">
-        <div class="lens-container">
-            <div class="dot-ring ring-outer" id="outerRing"></div>
-            <div class="dot-ring ring-middle" id="middleRing"></div>
-            <div class="dot-ring ring-inner" id="innerRing"></div>
-        </div>
+        <div class="liquid-glass-blur"></div>
     </div>
 
     <div class="stencil-ui-overlay">
-        <!-- Верхняя панель: Кнопки справа -->
+        <!-- Верхняя панель: Кнопки справа (поверх всего) -->
         <div class="stencil-header-bar">
             <button class="black-pill-btn" onclick="openInstruction()">Как пользоваться?</button>
             <button class="black-pill-btn" onclick="exitStencilMode()">Выйти</button>
@@ -648,23 +626,19 @@
     // --- Автоматический подбор оптимального качества камеры (минимум 720p HD) ---
     function getOptimalCameraConstraints() {
         const cores = navigator.hardwareConcurrency || 4;
-        const memory = navigator.deviceMemory || 4; // На iOS/Safari undefined -> считаем 4 ГБ
+        const memory = navigator.deviceMemory || 4;
         const physicalWidth = (window.screen.width || 390) * (window.devicePixelRatio || 2);
 
-        // Базовый минимальный порог для чёткого распознавания товаров на полке — HD (720p)
         let idealWidth = 1280;
         let idealHeight = 720;
 
         if (cores >= 6 && memory >= 4 && physicalWidth >= 1080) {
-            // Мощный/современный смартфон с экраном высокой плотности: Full HD
             idealWidth = 1920;
             idealHeight = 1080;
         } else if (cores >= 4 && memory >= 4 && physicalWidth >= 750) {
-            // Средний смартфон: чёткий баланс детализации и производительности
             idealWidth = 1600;
             idealHeight = 900;
         } else {
-            // Слабое/бюджетное устройство: не опускаемся ниже чистого HD 720p
             idealWidth = 1280;
             idealHeight = 720;
         }
@@ -684,7 +658,6 @@
         try {
             return await navigator.mediaDevices.getUserMedia(constraints);
         } catch (err) {
-            // Запасной вариант, если устройство не поддерживает exact: "environment" (например, ПК или нестандартный браузер)
             return await navigator.mediaDevices.getUserMedia({
                 video: {
                     facingMode: "environment",
@@ -891,31 +864,6 @@
         startMenu();
     }
 
-    function generateDotRings() {
-        const rings = [
-            { id: 'outerRing', count: 44 },
-            { id: 'middleRing', count: 34 },
-            { id: 'innerRing', count: 24 }
-        ];
-
-        rings.forEach(r => {
-            const container = document.getElementById(r.id);
-            container.innerHTML = '';
-            for (let i = 0; i < r.count; i++) {
-                const dot = document.createElement('div');
-                dot.className = 'ring-dot';
-                const angle = (i / r.count) * 2 * Math.PI;
-                const percentRadius = 50;
-                const x = 50 + percentRadius * Math.cos(angle);
-                const y = 50 + percentRadius * Math.sin(angle);
-                dot.style.left = `${x}%`;
-                dot.style.top = `${y}%`;
-                dot.style.transform = 'translate(-50%, -50%)';
-                container.appendChild(dot);
-            }
-        });
-    }
-
     // Запуск режима «Визуальный контроль мест продаж»
     async function startVisualControlMode() {
         addMessage("Визуальный контроль мест продаж", 'user');
@@ -929,10 +877,8 @@
 
         slideViewport.style.display = 'none';
         footerBar.style.display = 'none';
-        visualOverlay.style.display = 'flex';
+        visualOverlay.style.display = 'block';
         overlay.style.display = 'flex';
-
-        generateDotRings();
 
         try {
             mediaStream = await startCameraStream();
