@@ -689,6 +689,17 @@
         }
     }
 
+    // Удаляет предыдущие кнопки возврата, чтобы внизу всегда была только одна актуальная
+    function removeExistingResetButtons() {
+        chatBox.querySelectorAll('.reset-btn').forEach(btn => {
+            const parent = btn.parentElement;
+            btn.remove();
+            if (parent && parent.classList.contains('inline-tags') && parent.children.length === 0) {
+                parent.remove();
+            }
+        });
+    }
+
     // Оставляет в группе ТОЛЬКО нажатый тег, все остальные убирает
     function lockSelectedTag(btn) {
         if (!btn) return;
@@ -707,6 +718,10 @@
     }
 
     function addBotMessage(text, htmlButtons = null) {
+        if (htmlButtons && htmlButtons.includes('reset-btn')) {
+            removeExistingResetButtons();
+        }
+
         const msgDiv = document.createElement('div');
         msgDiv.className = 'message bot-message';
         msgDiv.textContent = text;
@@ -723,6 +738,10 @@
     }
 
     function addTagIslands(htmlButtons) {
+        if (htmlButtons && htmlButtons.includes('reset-btn')) {
+            removeExistingResetButtons();
+        }
+
         const btnContainer = document.createElement('div');
         btnContainer.className = 'inline-tags';
         btnContainer.innerHTML = htmlButtons;
@@ -731,7 +750,7 @@
     }
 
     function appendResetOption() {
-        if (chatBox.querySelector('.reset-btn')) return;
+        removeExistingResetButtons();
         addTagIslands(RESET_BTN_HTML);
     }
 
@@ -743,7 +762,7 @@
             <button class="inline-tag-btn" onclick="selectCategory('Ассистирование по выкладке', this)">Ассистирование по выкладке</button>
             <button class="inline-tag-btn" onclick="startVisualControlMode(this)">Визуальный контроль мест продаж</button>
         `;
-        addBotMessage("Привет, выбери что тебя интересует", buttons);
+        addBotMessage("Выбери что тебя интересует", buttons);
     }
 
     function selectCategory(category, btn) {
@@ -756,6 +775,7 @@
                 <button class="inline-tag-btn" onclick="selectKso('empty', this)">У КСО вообще нет никакого оборудования ?</button>
                 <button class="inline-tag-btn" onclick="selectKso('three_mixed', this)">У тебя три терминала, между двумя терминалами музыкальный бокс, у третьего тоже свой музыкальный бокс или нет музыкального бокса?</button>
                 <button class="inline-tag-btn" onclick="selectKso('three_none', this)">Между двумя терминалами нет музыкального бокса?</button>
+                ${RESET_BTN_HTML}
             `;
             setTimeout(() => addTagIslands(buttons), 150);
         } 
@@ -765,6 +785,7 @@
                 <button class="inline-tag-btn" onclick="selectKassa('two_kassa', this)">Две кассы стоят рядом друг с другом или спиной друг к другу, и ты не можешь пройти между ними (между островами)?</button>
                 <button class="inline-tag-btn" onclick="selectKassa('no_equipment', this)">У кассы вообще нет прикассового оборудования?</button>
                 <button class="inline-tag-btn" onclick="selectKassa('magnit_cosmetic', this)">Ты вообще в магнит косметике?</button>
+                ${RESET_BTN_HTML}
             `;
             setTimeout(() => addTagIslands(buttons), 150);
         } 
@@ -776,6 +797,7 @@
                 <button class="inline-tag-btn" onclick="selectOmp('gels_near', this)">Наши пены и гели + конкуренты, стоят только на стойке возле кассы, или стеллаже (или ДМП) за кассиром?</button>
                 <button class="inline-tag-btn" onclick="selectOmp('gels_diff', this)">Пены и гели дорогие стоят на кассе, дешевые стоят в торговом зале?</button>
                 <button class="inline-tag-btn" onclick="selectOmp('gift_sets', this)">На стеллаже со средствами Для бритья (или Ухода за полостью рта) стоят подарочные наборы? Или Весь стеллаж выложен, только в подарочных наборах?</button>
+                ${RESET_BTN_HTML}
             `;
             setTimeout(() => addTagIslands(buttons), 150);
         }
@@ -788,6 +810,7 @@
                 <button class="inline-tag-btn" onclick="selectAssistance('female_multi', 'Женские многоразовые бритвы', this)">Женские многоразовые бритвы</button>
                 <button class="inline-tag-btn" onclick="selectAssistance('female_cassette', 'Женские бритвенные кассеты', this)">Женские бритвенные кассеты</button>
                 <button class="inline-tag-btn" onclick="selectAssistance('female_single', 'Женские одноразовые бритвы', this)">Женские одноразовые бритвы</button>
+                ${RESET_BTN_HTML}
             `;
             setTimeout(() => addTagIslands(buttons), 150);
         }
@@ -829,6 +852,7 @@
             const subButtons = `
                 <button class="inline-tag-btn" onclick="selectKassaSub('c_all', this)">Наш товар находится на стороне С+А1+А2? Либо только на стороне С? Либо только на стороне А1(А2)?</button>
                 <button class="inline-tag-btn" onclick="selectKassaSub('a1_a2', this)">Наш товар находится на стороне А1 и А2?</button>
+                ${RESET_BTN_HTML}
             `;
             setTimeout(() => addTagIslands(subButtons), 150);
         } else {
@@ -1133,7 +1157,6 @@
         overlay.style.display = 'none';
         isVisualControlMode = false;
 
-        // Добавляем кнопку возврата в начало после выхода из обоих режимов камеры
         appendResetOption();
     }
 
@@ -1187,7 +1210,7 @@
 
         if (btnElement) {
             btnElement.disabled = true;
-            btnElement.textContent = "Обновление данных...";
+            btnElement.textContent = "Обновляю данные";
         }
 
         // Показываем первый образ и запускаем дыхание на время загрузки
