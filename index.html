@@ -54,7 +54,7 @@
             position: relative;
         }
 
-        /* Шапка без собственной рамки и подложки — лежит на общем плато */
+        /* Шапка без собственной рамки и подложки */
         .chat-header {
             background: transparent;
             border: none;
@@ -69,8 +69,9 @@
             font-family: "Trebuchet MS", Helvetica;
         }
 
-        /* Новый тумблер Offline-режима по эскизу */
+        /* Тумблер Offline-режима с плавной сменой образов */
         .offline-toggle-btn {
+            position: relative;
             width: 62px;
             height: 32px;
             border-radius: 16px;
@@ -82,7 +83,8 @@
             cursor: pointer;
             padding: 0;
             flex-shrink: 0;
-            transition: transform 0.15s ease, opacity 0.3s ease;
+            overflow: hidden;
+            transition: transform 0.15s ease, background-color 0.8s ease;
             touch-action: manipulation;
         }
 
@@ -92,14 +94,27 @@
 
         .offline-toggle-btn .icon-download,
         .offline-toggle-btn .icon-ready {
-            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
             align-items: center;
             justify-content: center;
+            pointer-events: none;
+            transition: opacity 0.85s ease, filter 0.85s ease;
         }
 
-        /* Образ 1: розовая стрелка вниз (не в кэше / загрузка) */
-        .offline-toggle-btn.is-loading .icon-download {
-            display: flex;
+        /* Образ 1: розовая стрелка вниз */
+        .offline-toggle-btn .icon-download {
+            opacity: 1;
+            filter: brightness(1);
+        }
+
+        /* Образ 2: чёрная карточка — изначально скрыта в темноте */
+        .offline-toggle-btn .icon-ready {
+            opacity: 0;
+            filter: brightness(0.15);
         }
 
         /* Анимация дыхания при загрузке кэша */
@@ -107,20 +122,29 @@
             animation: offlineToggleBreath 2.2s ease-in-out infinite;
         }
 
-        /* Образ 2: чёрная иконка-документ (офлайн готов) */
+        /* Когда готово — первый образ уходит, второй плавно появляется из темноты */
+        .offline-toggle-btn.is-ready .icon-download {
+            opacity: 0;
+            filter: brightness(0.15);
+        }
+
         .offline-toggle-btn.is-ready .icon-ready {
-            display: flex;
+            opacity: 1;
+            filter: brightness(1);
         }
 
         @keyframes offlineToggleBreath {
             0% {
                 opacity: 1;
+                filter: brightness(1);
             }
             50% {
                 opacity: 0.35;
+                filter: brightness(0.5);
             }
             100% {
                 opacity: 1;
+                filter: brightness(1);
             }
         }
 
@@ -133,7 +157,7 @@
             gap: 12px;
         }
 
-        /* Базовый блок сообщения — без собственного острова и рамок */
+        /* Базовый блок сообщения */
         .message {
             max-width: 100%;
             font-size: 16px;
@@ -142,35 +166,24 @@
             font-family: "Trebuchet MS", Helvetica;
         }
 
-        /* Приветствие и текст бота — прямо на едином стеклянном плато */
+        /* ВСЕ ответы чат-бота — прямо на стеклянном плато, БЕЗ чёрного острова */
         .bot-message {
             background: transparent;
             border: none;
             box-shadow: none;
             padding: 4px 2px;
             color: #1f1f1f;
+            font-weight: normal;
             align-self: flex-start;
             white-space: pre-line;
             width: 100%;
         }
 
-        /* Итоговый ответ бота — на чёрном острове по ширине текста, со скруглением */
-        .bot-message.is-answer-island {
-            background: #000000;
-            color: #ffffff;
-            padding: 14px 18px;
-            border-radius: 24px;
-            border: none;
-            box-shadow: none;
-            width: fit-content;
-            max-width: 100%;
-        }
-
-        /* Выбранные пункты («КСО», «Основное место продаж» и т.д.) — на едином стеклянном плато */
+        /* Выбранные пункты — обычный (НЕ жирный) шрифт на стеклянном плато */
         .user-message {
             background: transparent;
             color: #1f1f1f;
-            font-weight: bold;
+            font-weight: normal;
             align-self: flex-start;
             padding: 8px 2px 2px 2px;
             border-radius: 0;
@@ -185,11 +198,11 @@
             flex-direction: column;
             align-items: flex-start;
             gap: 10px;
-            margin-top: 8px;
+            margin-top: 10px;
             width: 100%;
         }
 
-        /* Теги — отдельный чёрный остров по размеру текста, белый шрифт, без рамок */
+        /* В чёрных островах — ТОЛЬКО теги и кнопки */
         .inline-tag-btn {
             background: #000000;
             color: #ffffff;
@@ -197,6 +210,7 @@
             padding: 12px 18px;
             border-radius: 24px;
             font-size: 15px;
+            font-weight: normal;
             cursor: pointer;
             text-align: left;
             transition: opacity 0.15s ease, transform 0.15s ease;
@@ -215,7 +229,6 @@
 
         .refresh-cache-btn {
             text-align: center;
-            font-weight: bold;
         }
 
         .reset-btn {
@@ -225,9 +238,9 @@
             padding: 12px 18px;
             border-radius: 24px;
             font-size: 14px;
+            font-weight: normal;
             cursor: pointer;
             margin-top: 4px;
-            font-weight: bold;
             text-align: center;
             transition: opacity 0.15s ease, transform 0.15s ease;
             font-family: "Trebuchet MS", Helvetica;
@@ -240,16 +253,6 @@
         .reset-btn:hover, .reset-btn:active {
             opacity: 0.82;
             transform: scale(0.99);
-        }
-
-        /* Если кнопка возврата внутри чёрного ответа — визуально отделяем её от текста */
-        .bot-message.is-answer-island .inline-tags {
-            margin-top: 12px;
-        }
-
-        .bot-message.is-answer-island .reset-btn {
-            background: rgba(255, 255, 255, 0.14);
-            color: #ffffff;
         }
 
         #stencilOverlay {
@@ -276,7 +279,7 @@
 
         .stencil-ui-overlay {
             position: relative;
-            z-index: 10; /* Всегда поверх жидкого стекла и любых эффектов */
+            z-index: 10;
             width: 100%;
             height: 100%;
             display: flex;
@@ -461,7 +464,7 @@
             display: block;
         }
 
-        /* --- Эффект «Жидкое стекло» для режима «Визуальный контроль» --- */
+        /* --- Эффект «Жидкое стекло» + дыхание 3 цветами --- */
         .visual-control-overlay {
             position: absolute;
             top: 0;
@@ -473,44 +476,54 @@
             z-index: 2;
         }
 
+        /* Слой деликатного размытия (5%) */
         .liquid-glass-blur {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            backdrop-filter: blur(16px) saturate(150%);
-            -webkit-backdrop-filter: blur(16px) saturate(150%);
-            opacity: 0.05; /* 5% прозрачности / интенсивности эффекта */
-            animation: liquidGlassBreath 12s ease-in-out infinite;
+            backdrop-filter: blur(16px) saturate(140%);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+            opacity: 0.05;
+        }
+
+        /* Отдельный слой плавного дыхания тремя цветами, чтобы оно было хорошо видно */
+        .liquid-glass-glow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            animation: liquidGlassBreath 10s ease-in-out infinite;
             will-change: background-color, opacity;
         }
 
         @keyframes liquidGlassBreath {
             0% {
-                background-color: rgba(0, 255, 255, 0.38);
-                opacity: 0.03;
+                background-color: rgba(0, 255, 255, 0.55); /* Неоновый голубой */
+                opacity: 0.22;
             }
-            20% {
-                opacity: 0.07;
+            16% {
+                opacity: 0.55; /* Вдох */
             }
             33% {
-                background-color: rgba(123, 44, 191, 0.38);
-                opacity: 0.03;
+                background-color: rgba(123, 44, 191, 0.55); /* Фиолетовый */
+                opacity: 0.18; /* Выдох */
             }
-            53% {
-                opacity: 0.07;
+            50% {
+                opacity: 0.55; /* Вдох */
             }
             66% {
-                background-color: rgba(0, 119, 255, 0.38);
-                opacity: 0.03;
+                background-color: rgba(0, 119, 255, 0.55); /* Глубокий синий */
+                opacity: 0.18; /* Выдох */
             }
-            86% {
-                opacity: 0.07;
+            83% {
+                opacity: 0.55; /* Вдох */
             }
             100% {
-                background-color: rgba(0, 255, 255, 0.38);
-                opacity: 0.03;
+                background-color: rgba(0, 255, 255, 0.55); /* Возврат к неоновому голубому */
+                opacity: 0.22;
             }
         }
 
@@ -563,9 +576,10 @@
 <div id="stencilOverlay">
     <video id="cameraVideo" autoplay playsinline muted></video>
     
-    <!-- Слой замыливания краёв «Жидкое стекло» -->
+    <!-- Слои режима «Визуальный контроль»: 5% размытие + дыхание 3 цветами -->
     <div id="visualControlOverlay" class="visual-control-overlay">
         <div class="liquid-glass-blur"></div>
+        <div class="liquid-glass-glow"></div>
     </div>
 
     <div class="stencil-ui-overlay">
@@ -677,12 +691,9 @@
         }
     }
 
-    function addMessage(text, sender, htmlButtons = null, asAnswerIsland = false) {
+    function addMessage(text, sender, htmlButtons = null) {
         const msgDiv = document.createElement('div');
         msgDiv.className = `message ${sender === 'user' ? 'user-message' : 'bot-message'}`;
-        if (asAnswerIsland) {
-            msgDiv.classList.add('is-answer-island');
-        }
         msgDiv.textContent = text;
         
         if (htmlButtons) {
@@ -712,7 +723,7 @@
             <button class="inline-tag-btn" onclick="selectCategory('Ассистирование по выкладке')">Ассистирование по выкладке</button>
             <button class="inline-tag-btn" onclick="startVisualControlMode()">Визуальный контроль мест продаж</button>
         `;
-        addMessage("Привет, выбери что тебя интересует", 'bot', buttons, false);
+        addMessage("Привет, выбери что тебя интересует", 'bot', buttons);
     }
 
     function selectCategory(category) {
@@ -772,7 +783,7 @@
         } else {
             setTimeout(() => {
                 const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-                addMessage(`Режим для категории "${title}" находится в разработке.`, 'bot', resetHtml, true);
+                addMessage(`Режим для категории "${title}" находится в разработке.`, 'bot', resetHtml);
             }, 300);
         }
     }
@@ -788,7 +799,7 @@
         addMessage(event.target.textContent, 'user');
         setTimeout(() => {
             const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addMessage(reply, 'bot', resetHtml, true);
+            addMessage(reply, 'bot', resetHtml);
         }, 300);
     }
 
@@ -810,7 +821,7 @@
 
             setTimeout(() => {
                 const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-                addMessage(reply, 'bot', resetHtml, true);
+                addMessage(reply, 'bot', resetHtml);
             }, 300);
         }
     }
@@ -823,7 +834,7 @@
 
         setTimeout(() => {
             const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addMessage(reply, 'bot', resetHtml, true);
+            addMessage(reply, 'bot', resetHtml);
         }, 300);
     }
 
@@ -839,7 +850,7 @@
         addMessage(event.target.textContent, 'user');
         setTimeout(() => {
             const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addMessage(reply, 'bot', resetHtml, true);
+            addMessage(reply, 'bot', resetHtml);
         }, 300);
     }
 
@@ -850,8 +861,8 @@
 
     // --- Динамический расчёт площади чистого обзора под любой телефон/планшет ---
     function updateVisualControlMask() {
-        const blurLayer = document.querySelector('.liquid-glass-blur');
-        if (!blurLayer) return;
+        const layers = document.querySelectorAll('.liquid-glass-blur, .liquid-glass-glow');
+        if (!layers.length) return;
 
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -873,8 +884,10 @@
             rgba(0, 0, 0, 1) 100%
         )`;
 
-        blurLayer.style.webkitMaskImage = maskValue;
-        blurLayer.style.maskImage = maskValue;
+        layers.forEach(layer => {
+            layer.style.webkitMaskImage = maskValue;
+            layer.style.maskImage = maskValue;
+        });
     }
 
     window.addEventListener('resize', () => {
@@ -1104,7 +1117,7 @@
         isVisualControlMode = false;
     }
 
-    // --- Тумблер Offline-режима (Образ 1 <-> Образ 2) и обновление данных ---
+    // --- Тумблер Offline-режима (плавная смена образов) и обновление данных ---
     function getAllCacheableAssets() {
         const masks = Object.values(categoryMasks).flat();
         return [
@@ -1145,7 +1158,7 @@
         const refreshButtonHtml = `
             <button class="inline-tag-btn refresh-cache-btn" onclick="refreshAllCachedData(this)">Обновить данные</button>
         `;
-        addMessage(msg, 'bot', refreshButtonHtml, true);
+        addMessage(msg, 'bot', refreshButtonHtml);
     }
 
     async function refreshAllCachedData(btnElement) {
@@ -1193,17 +1206,17 @@
                 }
             }
 
-            // По окончании загрузки — переключаемся на второй образ
+            // По окончании загрузки — второй образ плавно появляется из темноты
             setOfflineRingState(true, false);
-            addMessage("Кэши, маски и данные обновлены. Перезагрузка страницы...", 'bot', null, true);
+            addMessage("Кэши, маски и данные обновлены. Перезагрузка страницы...", 'bot');
             
             setTimeout(() => {
                 window.location.reload();
-            }, 1000);
+            }, 1200);
 
         } catch (err) {
             setOfflineRingState(false, false);
-            addMessage("Не удалось полностью обновить данные. Проверьте подключение к сети.", 'bot', null, true);
+            addMessage("Не удалось полностью обновить данные. Проверьте подключение к сети.", 'bot');
         } finally {
             isRefreshingCache = false;
             if (btnElement) {
