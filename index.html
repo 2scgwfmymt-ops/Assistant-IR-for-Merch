@@ -460,7 +460,7 @@
             display: block;
         }
 
-        /* --- Эффект «Жидкое стекло» + плавное дыхание 3 цветами --- */
+        /* --- Эффект «Жидкое стекло» + плавное дыхание 3 цветами (20s) --- */
         .visual-control-overlay {
             position: absolute;
             top: 0;
@@ -472,7 +472,7 @@
             z-index: 2;
         }
 
-        /* Слой деликатного размытия (5% прозрачности слепой зоны = 95% покрытия) */
+        /* Слой деликатного размытия (35% прозрачности слепой зоны = 65% покрытия) */
         .liquid-glass-blur {
             position: absolute;
             top: 0;
@@ -481,33 +481,33 @@
             height: 100%;
             backdrop-filter: blur(16px) saturate(140%);
             -webkit-backdrop-filter: blur(16px) saturate(140%);
-            opacity: 0.95;
+            opacity: 0.65;
         }
 
-        /* Слой плавного, медленного дыхания тремя цветами (прозрачность 5% -> opacity: 0.95) */
+        /* Слой плавного, полупрозрачного дыхания тремя цветами (цикл 20 секунд) */
         .liquid-glass-glow {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            opacity: 0.95;
-            animation: liquidGlassBreath 24s ease-in-out infinite;
+            opacity: 0.65;
+            animation: liquidGlassBreath 20s ease-in-out infinite;
             will-change: background-color;
         }
 
         @keyframes liquidGlassBreath {
             0% {
-                background-color: rgb(0, 255, 255);   /* Неоновый голубой */
+                background-color: rgba(0, 255, 255, 0.45);   /* Полупрозрачный неоновый голубой */
             }
             33% {
-                background-color: rgb(123, 44, 191);  /* Фиолетовый */
+                background-color: rgba(123, 44, 191, 0.45);  /* Полупрозрачный фиолетовый */
             }
             66% {
-                background-color: rgb(0, 119, 255);   /* Глубокий синий */
+                background-color: rgba(0, 119, 255, 0.45);   /* Полупрозрачный глубокий синий */
             }
             100% {
-                background-color: rgb(0, 255, 255);   /* Плавный возврат к голубому */
+                background-color: rgba(0, 255, 255, 0.45);   /* Плавный возврат к голубому */
             }
         }
 
@@ -560,7 +560,7 @@
 <div id="stencilOverlay">
     <video id="cameraVideo" autoplay playsinline muted></video>
     
-    <!-- Слои режима «Визуальный контроль»: 5% прозрачности слепой зоны + плавное дыхание 3 цветами -->
+    <!-- Слои режима «Визуальный контроль»: 35% прозрачности слепой зоны + плавное дыхание 3 цветами (20s) -->
     <div id="visualControlOverlay" class="visual-control-overlay">
         <div class="liquid-glass-blur"></div>
         <div class="liquid-glass-glow"></div>
