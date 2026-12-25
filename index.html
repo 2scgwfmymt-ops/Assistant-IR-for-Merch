@@ -157,7 +157,7 @@
             gap: 12px;
         }
 
-        /* Базовый блок сообщения */
+        /* Базовый блок сообщения — единый размер 16px */
         .message {
             max-width: 100%;
             font-size: 16px;
@@ -173,6 +173,7 @@
             box-shadow: none;
             padding: 4px 2px;
             color: #1f1f1f;
+            font-size: 16px;
             font-weight: normal;
             align-self: flex-start;
             white-space: pre-line;
@@ -188,14 +189,14 @@
             width: 100%;
         }
 
-        /* В чёрных островах — ТОЛЬКО теги и кнопки */
+        /* В чёрных островах — ТОЛЬКО теги и кнопки, единый размер 16px */
         .inline-tag-btn {
             background: #000000;
             color: #ffffff;
             border: none;
             padding: 12px 18px;
             border-radius: 24px;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: normal;
             cursor: pointer;
             text-align: left;
@@ -225,13 +226,14 @@
             text-align: center;
         }
 
+        /* Кнопка возврата — единый размер 16px */
         .reset-btn {
             background: #000000;
             color: #ffffff;
             border: none;
             padding: 12px 18px;
             border-radius: 24px;
-            font-size: 14px;
+            font-size: 16px;
             font-weight: normal;
             cursor: pointer;
             margin-top: 4px;
@@ -618,6 +620,8 @@
     let isRefreshingCache = false;
     let isVisualControlMode = false;
 
+    const RESET_BTN_HTML = `<button class="reset-btn" onclick="resetChat()">Вернёмся в начало ?</button>`;
+
     function buildRange(prefix, count, exclude = []) {
         const excludedSet = new Set(exclude);
         const list = [];
@@ -726,6 +730,11 @@
         chatBox.scrollTop = chatBox.scrollHeight;
     }
 
+    function appendResetOption() {
+        if (chatBox.querySelector('.reset-btn')) return;
+        addTagIslands(RESET_BTN_HTML);
+    }
+
     function startMenu() {
         const buttons = `
             <button class="inline-tag-btn" onclick="selectCategory('КСО', this)">КСО</button>
@@ -793,8 +802,7 @@
             }, 200);
         } else {
             setTimeout(() => {
-                const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-                addBotMessage(`Режим для категории "${title}" находится в разработке.`, resetHtml);
+                addBotMessage(`Режим для категории "${title}" находится в разработке.`, RESET_BTN_HTML);
             }, 200);
         }
     }
@@ -810,8 +818,7 @@
         if (type === 'three_none') reply = "Выбери «КСО» для каждого терминала";
 
         setTimeout(() => {
-            const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addBotMessage(reply, resetHtml);
+            addBotMessage(reply, RESET_BTN_HTML);
         }, 200);
     }
 
@@ -831,8 +838,7 @@
             if (type === 'magnit_cosmetic') reply = "Выбери сторону С и делай фотки в одну сцену";
 
             setTimeout(() => {
-                const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-                addBotMessage(reply, resetHtml);
+                addBotMessage(reply, RESET_BTN_HTML);
             }, 200);
         }
     }
@@ -845,8 +851,7 @@
         if (subType === 'a1_a2') reply = "Выбирай сторону А1 делай первое фото, затем нажми «Новая сцена» и выбери сторону А2 и делаешь второе фото";
 
         setTimeout(() => {
-            const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addBotMessage(reply, resetHtml);
+            addBotMessage(reply, RESET_BTN_HTML);
         }, 200);
     }
 
@@ -862,8 +867,7 @@
         if (type === 'gift_sets') reply = "Выбери «Основное место продаж»";
 
         setTimeout(() => {
-            const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addBotMessage(reply, resetHtml);
+            addBotMessage(reply, RESET_BTN_HTML);
         }, 200);
     }
 
@@ -1128,6 +1132,9 @@
         video.srcObject = null;
         overlay.style.display = 'none';
         isVisualControlMode = false;
+
+        // Добавляем кнопку возврата в начало после выхода из обоих режимов камеры
+        appendResetOption();
     }
 
     // --- Тумблер Offline-режима (плавная смена образов) и обновление данных ---
