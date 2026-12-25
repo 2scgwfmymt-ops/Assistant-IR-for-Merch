@@ -45,7 +45,7 @@
             background: rgba(255, 255, 255, 0.35);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
-            border-radius: 16px;
+            border-radius: 28px;
             border: 1px solid rgba(255, 255, 255, 0.45);
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
             display: flex;
@@ -130,12 +130,11 @@
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
         }
 
         /* Базовый блок сообщения — без собственного острова и рамок */
         .message {
-            width: 100%;
             max-width: 100%;
             font-size: 16px;
             line-height: 1.4;
@@ -152,55 +151,59 @@
             color: #1f1f1f;
             align-self: flex-start;
             white-space: pre-line;
+            width: 100%;
         }
 
-        /* Ответ бота (итоговая подсказка) — на чёрном острове без рамок */
+        /* Итоговый ответ бота — на чёрном острове по ширине текста, со скруглением */
         .bot-message.is-answer-island {
             background: #000000;
             color: #ffffff;
-            padding: 14px 16px;
-            border-radius: 16px;
+            padding: 14px 18px;
+            border-radius: 24px;
             border: none;
             box-shadow: none;
+            width: fit-content;
+            max-width: 100%;
         }
 
-        /* Сообщение/выбор пользователя — на чёрном острове без рамок */
+        /* Выбранные пункты («КСО», «Основное место продаж» и т.д.) — на едином стеклянном плато */
         .user-message {
-            background: #000000;
-            color: #ffffff !important;
-            align-self: flex-end;
-            padding: 12px 16px;
-            border-radius: 16px;
+            background: transparent;
+            color: #1f1f1f;
+            font-weight: bold;
+            align-self: flex-start;
+            padding: 8px 2px 2px 2px;
+            border-radius: 0;
             border: none;
             box-shadow: none;
-        }
-
-        .user-message * {
-            color: #ffffff !important;
+            width: fit-content;
+            max-width: 100%;
         }
 
         .inline-tags {
             display: flex;
             flex-direction: column;
+            align-items: flex-start;
             gap: 10px;
-            margin-top: 12px;
+            margin-top: 8px;
             width: 100%;
         }
 
-        /* Теги — чёрный остров, белый текст, без рамок */
+        /* Теги — отдельный чёрный остров по размеру текста, белый шрифт, без рамок */
         .inline-tag-btn {
             background: #000000;
             color: #ffffff;
             border: none;
-            padding: 14px 16px;
-            border-radius: 16px;
+            padding: 12px 18px;
+            border-radius: 24px;
             font-size: 15px;
             cursor: pointer;
             text-align: left;
             transition: opacity 0.15s ease, transform 0.15s ease;
             line-height: 1.35;
             font-family: "Trebuchet MS", Helvetica;
-            width: 100%;
+            width: fit-content;
+            max-width: 100%;
             box-shadow: none;
             touch-action: manipulation;
         }
@@ -219,8 +222,8 @@
             background: #000000;
             color: #ffffff;
             border: none;
-            padding: 14px 16px;
-            border-radius: 16px;
+            padding: 12px 18px;
+            border-radius: 24px;
             font-size: 14px;
             cursor: pointer;
             margin-top: 4px;
@@ -228,7 +231,8 @@
             text-align: center;
             transition: opacity 0.15s ease, transform 0.15s ease;
             font-family: "Trebuchet MS", Helvetica;
-            width: 100%;
+            width: fit-content;
+            max-width: 100%;
             box-shadow: none;
             touch-action: manipulation;
         }
@@ -240,7 +244,7 @@
 
         /* Если кнопка возврата внутри чёрного ответа — визуально отделяем её от текста */
         .bot-message.is-answer-island .inline-tags {
-            margin-top: 14px;
+            margin-top: 12px;
         }
 
         .bot-message.is-answer-island .reset-btn {
@@ -437,7 +441,7 @@
             font-size: 20px;
             line-height: 1.4;
             padding: 20px;
-            border-radius: 16px;
+            border-radius: 24px;
             text-align: center;
             width: 92%;
             max-width: 400px;
@@ -692,6 +696,14 @@
         chatBox.scrollTop = chatBox.scrollHeight;
     }
 
+    function addTagIslands(htmlButtons) {
+        const btnContainer = document.createElement('div');
+        btnContainer.className = 'inline-tags';
+        btnContainer.innerHTML = htmlButtons;
+        chatBox.appendChild(btnContainer);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
     function startMenu() {
         const buttons = `
             <button class="inline-tag-btn" onclick="selectCategory('КСО')">КСО</button>
@@ -714,14 +726,7 @@
                 <button class="inline-tag-btn" onclick="selectKso('three_mixed')">У тебя три терминала, между двумя терминалами музыкальный бокс, у третьего тоже свой музыкальный бокс или нет музыкального бокса?</button>
                 <button class="inline-tag-btn" onclick="selectKso('three_none')">Между двумя терминалами нет музыкального бокса?</button>
             `;
-            setTimeout(() => {
-                const lastMsg = chatBox.lastElementChild;
-                const btnContainer = document.createElement('div');
-                btnContainer.className = 'inline-tags';
-                btnContainer.innerHTML = buttons;
-                lastMsg.appendChild(btnContainer);
-                chatBox.scrollTop = chatBox.scrollHeight;
-            }, 200);
+            setTimeout(() => addTagIslands(buttons), 200);
         } 
         else if (category === 'Касса') {
             const buttons = `
@@ -730,14 +735,7 @@
                 <button class="inline-tag-btn" onclick="selectKassa('no_equipment')">У кассы вообще нет прикассового оборудования?</button>
                 <button class="inline-tag-btn" onclick="selectKassa('magnit_cosmetic')">Ты вообще в магнит косметике?</button>
             `;
-            setTimeout(() => {
-                const lastMsg = chatBox.lastElementChild;
-                const btnContainer = document.createElement('div');
-                btnContainer.className = 'inline-tags';
-                btnContainer.innerHTML = buttons;
-                lastMsg.appendChild(btnContainer);
-                chatBox.scrollTop = chatBox.scrollHeight;
-            }, 200);
+            setTimeout(() => addTagIslands(buttons), 200);
         } 
         else if (category === 'Основное место продаж') {
             const buttons = `
@@ -748,14 +746,7 @@
                 <button class="inline-tag-btn" onclick="selectOmp('gels_diff')">Пены и гели дорогие стоят на кассе, дешевые стоят в торговом зале?</button>
                 <button class="inline-tag-btn" onclick="selectOmp('gift_sets')">На стеллаже со средствами Для бритья (или Ухода за полостью рта) стоят подарочные наборы? Или Весь стеллаж выложен, только в подарочных наборах?</button>
             `;
-            setTimeout(() => {
-                const lastMsg = chatBox.lastElementChild;
-                const btnContainer = document.createElement('div');
-                btnContainer.className = 'inline-tags';
-                btnContainer.innerHTML = buttons;
-                lastMsg.appendChild(btnContainer);
-                chatBox.scrollTop = chatBox.scrollHeight;
-            }, 200);
+            setTimeout(() => addTagIslands(buttons), 200);
         }
         else if (category === 'Ассистирование по выкладке') {
             const buttons = `
@@ -767,14 +758,7 @@
                 <button class="inline-tag-btn" onclick="selectAssistance('female_cassette', 'Женские бритвенные кассеты')">Женские бритвенные кассеты</button>
                 <button class="inline-tag-btn" onclick="selectAssistance('female_single', 'Женские одноразовые бритвы')">Женские одноразовые бритвы</button>
             `;
-            setTimeout(() => {
-                const lastMsg = chatBox.lastElementChild;
-                const btnContainer = document.createElement('div');
-                btnContainer.className = 'inline-tags';
-                btnContainer.innerHTML = buttons;
-                lastMsg.appendChild(btnContainer);
-                chatBox.scrollTop = chatBox.scrollHeight;
-            }, 200);
+            setTimeout(() => addTagIslands(buttons), 200);
         }
     }
 
@@ -817,14 +801,7 @@
                 <button class="inline-tag-btn" onclick="selectKassaSub('c_all')">Наш товар находится на стороне С+А1+А2? Либо только на стороне С? Либо только на стороне А1(А2)?</button>
                 <button class="inline-tag-btn" onclick="selectKassaSub('a1_a2')">Наш товар находится на стороне А1 и А2?</button>
             `;
-            setTimeout(() => {
-                const lastMsg = chatBox.lastElementChild;
-                const btnContainer = document.createElement('div');
-                btnContainer.className = 'inline-tags';
-                btnContainer.innerHTML = subButtons;
-                lastMsg.appendChild(btnContainer);
-                chatBox.scrollTop = chatBox.scrollHeight;
-            }, 200);
+            setTimeout(() => addTagIslands(subButtons), 200);
         } else {
             let reply = "";
             if (type === 'around') reply = "Выбирай «Одиночная прикасса» и выбери сторону А1 (даже если фоткаешь сторону С или А2 острова)";
