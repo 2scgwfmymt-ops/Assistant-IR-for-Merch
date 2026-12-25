@@ -179,20 +179,6 @@
             width: 100%;
         }
 
-        /* Выбранные пункты — обычный (НЕ жирный) шрифт на стеклянном плато */
-        .user-message {
-            background: transparent;
-            color: #1f1f1f;
-            font-weight: normal;
-            align-self: flex-start;
-            padding: 8px 2px 2px 2px;
-            border-radius: 0;
-            border: none;
-            box-shadow: none;
-            width: fit-content;
-            max-width: 100%;
-        }
-
         .inline-tags {
             display: flex;
             flex-direction: column;
@@ -225,6 +211,14 @@
         .inline-tag-btn:hover, .inline-tag-btn:active {
             opacity: 0.82;
             transform: scale(0.99);
+        }
+
+        /* Выбранный тег — остаётся зафиксированным в истории разговора */
+        .inline-tag-btn.is-selected {
+            cursor: default;
+            pointer-events: none;
+            opacity: 1;
+            transform: none;
         }
 
         .refresh-cache-btn {
@@ -488,7 +482,7 @@
             opacity: 0.05;
         }
 
-        /* Отдельный слой плавного дыхания тремя цветами, чтобы оно было хорошо видно */
+        /* Отдельный слой плавного дыхания тремя цветами */
         .liquid-glass-glow {
             position: absolute;
             top: 0;
@@ -691,9 +685,26 @@
         }
     }
 
-    function addMessage(text, sender, htmlButtons = null) {
+    // Оставляет в группе ТОЛЬКО нажатый тег, все остальные убирает
+    function lockSelectedTag(btn) {
+        if (!btn) return;
+        const container = btn.closest('.inline-tags');
+        if (!container) return;
+
+        const buttons = container.querySelectorAll('.inline-tag-btn');
+        buttons.forEach(item => {
+            if (item !== btn) {
+                item.remove();
+            } else {
+                item.classList.add('is-selected');
+                item.disabled = true;
+            }
+        });
+    }
+
+    function addBotMessage(text, htmlButtons = null) {
         const msgDiv = document.createElement('div');
-        msgDiv.className = `message ${sender === 'user' ? 'user-message' : 'bot-message'}`;
+        msgDiv.className = 'message bot-message';
         msgDiv.textContent = text;
         
         if (htmlButtons) {
@@ -717,78 +728,80 @@
 
     function startMenu() {
         const buttons = `
-            <button class="inline-tag-btn" onclick="selectCategory('КСО')">КСО</button>
-            <button class="inline-tag-btn" onclick="selectCategory('Касса')">Касса</button>
-            <button class="inline-tag-btn" onclick="selectCategory('Основное место продаж')">Основное место продаж</button>
-            <button class="inline-tag-btn" onclick="selectCategory('Ассистирование по выкладке')">Ассистирование по выкладке</button>
-            <button class="inline-tag-btn" onclick="startVisualControlMode()">Визуальный контроль мест продаж</button>
+            <button class="inline-tag-btn" onclick="selectCategory('КСО', this)">КСО</button>
+            <button class="inline-tag-btn" onclick="selectCategory('Касса', this)">Касса</button>
+            <button class="inline-tag-btn" onclick="selectCategory('Основное место продаж', this)">Основное место продаж</button>
+            <button class="inline-tag-btn" onclick="selectCategory('Ассистирование по выкладке', this)">Ассистирование по выкладке</button>
+            <button class="inline-tag-btn" onclick="startVisualControlMode(this)">Визуальный контроль мест продаж</button>
         `;
-        addMessage("Привет, выбери что тебя интересует", 'bot', buttons);
+        addBotMessage("Привет, выбери что тебя интересует", buttons);
     }
 
-    function selectCategory(category) {
-        addMessage(category, 'user');
+    function selectCategory(category, btn) {
+        lockSelectedTag(btn);
 
         if (category === 'КСО') {
             const buttons = `
-                <button class="inline-tag-btn" onclick="selectKso('box')">Между двумя терминалами КСО есть музыкальный бокс?</button>
-                <button class="inline-tag-btn" onclick="selectKso('no_box')">Между двумя терминалами нет музыкального бокса? Либо есть музыкальный бокс, Но между двумя терминалами есть тумба, шкаф или колона ?</button>
-                <button class="inline-tag-btn" onclick="selectKso('empty')">У КСО вообще нет никакого оборудования ?</button>
-                <button class="inline-tag-btn" onclick="selectKso('three_mixed')">У тебя три терминала, между двумя терминалами музыкальный бокс, у третьего тоже свой музыкальный бокс или нет музыкального бокса?</button>
-                <button class="inline-tag-btn" onclick="selectKso('three_none')">Между двумя терминалами нет музыкального бокса?</button>
+                <button class="inline-tag-btn" onclick="selectKso('box', this)">Между двумя терминалами КСО есть музыкальный бокс?</button>
+                <button class="inline-tag-btn" onclick="selectKso('no_box', this)">Между двумя терминалами нет музыкального бокса? Либо есть музыкальный бокс, Но между двумя терминалами есть тумба, шкаф или колона ?</button>
+                <button class="inline-tag-btn" onclick="selectKso('empty', this)">У КСО вообще нет никакого оборудования ?</button>
+                <button class="inline-tag-btn" onclick="selectKso('three_mixed', this)">У тебя три терминала, между двумя терминалами музыкальный бокс, у третьего тоже свой музыкальный бокс или нет музыкального бокса?</button>
+                <button class="inline-tag-btn" onclick="selectKso('three_none', this)">Между двумя терминалами нет музыкального бокса?</button>
             `;
-            setTimeout(() => addTagIslands(buttons), 200);
+            setTimeout(() => addTagIslands(buttons), 150);
         } 
         else if (category === 'Касса') {
             const buttons = `
-                <button class="inline-tag-btn" onclick="selectKassa('around')">Вокруг кассы можешь обойти?</button>
-                <button class="inline-tag-btn" onclick="selectKassa('two_kassa')">Две кассы стоят рядом друг с другом или спиной друг к другу, и ты не можешь пройти между ними (между островами)?</button>
-                <button class="inline-tag-btn" onclick="selectKassa('no_equipment')">У кассы вообще нет прикассового оборудования?</button>
-                <button class="inline-tag-btn" onclick="selectKassa('magnit_cosmetic')">Ты вообще в магнит косметике?</button>
+                <button class="inline-tag-btn" onclick="selectKassa('around', this)">Вокруг кассы можешь обойти?</button>
+                <button class="inline-tag-btn" onclick="selectKassa('two_kassa', this)">Две кассы стоят рядом друг с другом или спиной друг к другу, и ты не можешь пройти между ними (между островами)?</button>
+                <button class="inline-tag-btn" onclick="selectKassa('no_equipment', this)">У кассы вообще нет прикассового оборудования?</button>
+                <button class="inline-tag-btn" onclick="selectKassa('magnit_cosmetic', this)">Ты вообще в магнит косметике?</button>
             `;
-            setTimeout(() => addTagIslands(buttons), 200);
+            setTimeout(() => addTagIslands(buttons), 150);
         } 
         else if (category === 'Основное место продаж') {
             const buttons = `
-                <button class="inline-tag-btn" onclick="selectOmp('net')">Буквально рядом со стеллажом (категории бритья или щеток+зубных паст) висит панель сетка с бритвами (или щетками) ?</button>
-                <button class="inline-tag-btn" onclick="selectOmp('display')">Перед тобой экспозитор, панель сетка, бразильская стойка, препак. Или стеллаж с косметикой или уходовой косметикой ,но с нашими подарочными наборами?</button>
-                <button class="inline-tag-btn" onclick="selectOmp('stripe')">Перед тобой страйп лента или навеска?</button>
-                <button class="inline-tag-btn" onclick="selectOmp('gels_near')">Наши пены и гели + конкуренты, стоят только на стойке возле кассы, или стеллаже (или ДМП) за кассиром?</button>
-                <button class="inline-tag-btn" onclick="selectOmp('gels_diff')">Пены и гели дорогие стоят на кассе, дешевые стоят в торговом зале?</button>
-                <button class="inline-tag-btn" onclick="selectOmp('gift_sets')">На стеллаже со средствами Для бритья (или Ухода за полостью рта) стоят подарочные наборы? Или Весь стеллаж выложен, только в подарочных наборах?</button>
+                <button class="inline-tag-btn" onclick="selectOmp('net', this)">Буквально рядом со стеллажом (категории бритья или щеток+зубных паст) висит панель сетка с бритвами (или щетками) ?</button>
+                <button class="inline-tag-btn" onclick="selectOmp('display', this)">Перед тобой экспозитор, панель сетка, бразильская стойка, препак. Или стеллаж с косметикой или уходовой косметикой ,но с нашими подарочными наборами?</button>
+                <button class="inline-tag-btn" onclick="selectOmp('stripe', this)">Перед тобой страйп лента или навеска?</button>
+                <button class="inline-tag-btn" onclick="selectOmp('gels_near', this)">Наши пены и гели + конкуренты, стоят только на стойке возле кассы, или стеллаже (или ДМП) за кассиром?</button>
+                <button class="inline-tag-btn" onclick="selectOmp('gels_diff', this)">Пены и гели дорогие стоят на кассе, дешевые стоят в торговом зале?</button>
+                <button class="inline-tag-btn" onclick="selectOmp('gift_sets', this)">На стеллаже со средствами Для бритья (или Ухода за полостью рта) стоят подарочные наборы? Или Весь стеллаж выложен, только в подарочных наборах?</button>
             `;
-            setTimeout(() => addTagIslands(buttons), 200);
+            setTimeout(() => addTagIslands(buttons), 150);
         }
         else if (category === 'Ассистирование по выкладке') {
             const buttons = `
-                <button class="inline-tag-btn" onclick="selectAssistance('male_multi', 'Мужские многоразовые бритвы')">Мужские многоразовые бритвы</button>
-                <button class="inline-tag-btn" onclick="selectAssistance('male_cassette', 'Мужские бритвенные кассеты')">Мужские бритвенные кассеты</button>
-                <button class="inline-tag-btn" onclick="selectAssistance('male_single', 'Мужские одноразовые бритвы')">Мужские одноразовые бритвы</button>
-                <button class="inline-tag-btn" onclick="selectAssistance('male_shaving', 'Мужские средства для бритья')">Мужские средства для бритья</button>
-                <button class="inline-tag-btn" onclick="selectAssistance('female_multi', 'Женские многоразовые бритвы')">Женские многоразовые бритвы</button>
-                <button class="inline-tag-btn" onclick="selectAssistance('female_cassette', 'Женские бритвенные кассеты')">Женские бритвенные кассеты</button>
-                <button class="inline-tag-btn" onclick="selectAssistance('female_single', 'Женские одноразовые бритвы')">Женские одноразовые бритвы</button>
+                <button class="inline-tag-btn" onclick="selectAssistance('male_multi', 'Мужские многоразовые бритвы', this)">Мужские многоразовые бритвы</button>
+                <button class="inline-tag-btn" onclick="selectAssistance('male_cassette', 'Мужские бритвенные кассеты', this)">Мужские бритвенные кассеты</button>
+                <button class="inline-tag-btn" onclick="selectAssistance('male_single', 'Мужские одноразовые бритвы', this)">Мужские одноразовые бритвы</button>
+                <button class="inline-tag-btn" onclick="selectAssistance('male_shaving', 'Мужские средства для бритья', this)">Мужские средства для бритья</button>
+                <button class="inline-tag-btn" onclick="selectAssistance('female_multi', 'Женские многоразовые бритвы', this)">Женские многоразовые бритвы</button>
+                <button class="inline-tag-btn" onclick="selectAssistance('female_cassette', 'Женские бритвенные кассеты', this)">Женские бритвенные кассеты</button>
+                <button class="inline-tag-btn" onclick="selectAssistance('female_single', 'Женские одноразовые бритвы', this)">Женские одноразовые бритвы</button>
             `;
-            setTimeout(() => addTagIslands(buttons), 200);
+            setTimeout(() => addTagIslands(buttons), 150);
         }
     }
 
-    function selectAssistance(key, title) {
-        addMessage(title, 'user');
+    function selectAssistance(key, title, btn) {
+        lockSelectedTag(btn);
         
         if (categoryMasks[key]) {
             setTimeout(() => {
                 openStencilMode(key);
-            }, 300);
+            }, 200);
         } else {
             setTimeout(() => {
                 const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-                addMessage(`Режим для категории "${title}" находится в разработке.`, 'bot', resetHtml);
-            }, 300);
+                addBotMessage(`Режим для категории "${title}" находится в разработке.`, resetHtml);
+            }, 200);
         }
     }
 
-    function selectKso(type) {
+    function selectKso(type, btn) {
+        lockSelectedTag(btn);
+
         let reply = "";
         if (type === 'box') reply = "Выбирай «КСО узел» и делай фото двух терминалов в одну сцену";
         if (type === 'no_box') reply = "Выбирай «КСО» для каждого терминала, соотвественно одно фото - это один терминал";
@@ -796,23 +809,21 @@
         if (type === 'three_mixed') reply = "Выбирай «КСО узел» фотографируй два терминала, а для третьего выбери «КСО»";
         if (type === 'three_none') reply = "Выбери «КСО» для каждого терминала";
 
-        addMessage(event.target.textContent, 'user');
         setTimeout(() => {
             const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addMessage(reply, 'bot', resetHtml);
-        }, 300);
+            addBotMessage(reply, resetHtml);
+        }, 200);
     }
 
-    function selectKassa(type) {
-        const text = event.target.textContent;
-        addMessage(text, 'user');
+    function selectKassa(type, btn) {
+        lockSelectedTag(btn);
 
         if (type === 'two_kassa') {
             const subButtons = `
-                <button class="inline-tag-btn" onclick="selectKassaSub('c_all')">Наш товар находится на стороне С+А1+А2? Либо только на стороне С? Либо только на стороне А1(А2)?</button>
-                <button class="inline-tag-btn" onclick="selectKassaSub('a1_a2')">Наш товар находится на стороне А1 и А2?</button>
+                <button class="inline-tag-btn" onclick="selectKassaSub('c_all', this)">Наш товар находится на стороне С+А1+А2? Либо только на стороне С? Либо только на стороне А1(А2)?</button>
+                <button class="inline-tag-btn" onclick="selectKassaSub('a1_a2', this)">Наш товар находится на стороне А1 и А2?</button>
             `;
-            setTimeout(() => addTagIslands(subButtons), 200);
+            setTimeout(() => addTagIslands(subButtons), 150);
         } else {
             let reply = "";
             if (type === 'around') reply = "Выбирай «Одиночная прикасса» и выбери сторону А1 (даже если фоткаешь сторону С или А2 острова)";
@@ -821,24 +832,27 @@
 
             setTimeout(() => {
                 const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-                addMessage(reply, 'bot', resetHtml);
-            }, 300);
+                addBotMessage(reply, resetHtml);
+            }, 200);
         }
     }
 
-    function selectKassaSub(subType) {
-        addMessage(event.target.textContent, 'user');
+    function selectKassaSub(subType, btn) {
+        lockSelectedTag(btn);
+
         let reply = "";
         if (subType === 'c_all') reply = "Выбирай сторону С и делай фото всех мест продаж в одну сцену";
         if (subType === 'a1_a2') reply = "Выбирай сторону А1 делай первое фото, затем нажми «Новая сцена» и выбери сторону А2 и делаешь второе фото";
 
         setTimeout(() => {
             const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addMessage(reply, 'bot', resetHtml);
-        }, 300);
+            addBotMessage(reply, resetHtml);
+        }, 200);
     }
 
-    function selectOmp(type) {
+    function selectOmp(type, btn) {
+        lockSelectedTag(btn);
+
         let reply = "";
         if (type === 'net') reply = "Выбери «Основное место продаж»";
         if (type === 'display') reply = "Выбери «Дисплей»";
@@ -847,11 +861,10 @@
         if (type === 'gels_diff') reply = "Выбери «Основное место продаж» для торгового зала, для кассы «Дисплей»";
         if (type === 'gift_sets') reply = "Выбери «Основное место продаж»";
 
-        addMessage(event.target.textContent, 'user');
         setTimeout(() => {
             const resetHtml = `<button class="reset-btn" onclick="resetChat()">вернемся в начало?</button>`;
-            addMessage(reply, 'bot', resetHtml);
-        }, 300);
+            addBotMessage(reply, resetHtml);
+        }, 200);
     }
 
     function resetChat() {
@@ -900,8 +913,8 @@
     });
 
     // Запуск режима «Визуальный контроль мест продаж»
-    async function startVisualControlMode() {
-        addMessage("Визуальный контроль мест продаж", 'user');
+    async function startVisualControlMode(btn) {
+        if (btn) lockSelectedTag(btn);
         isVisualControlMode = true;
 
         const overlay = document.getElementById('stencilOverlay');
@@ -1158,7 +1171,7 @@
         const refreshButtonHtml = `
             <button class="inline-tag-btn refresh-cache-btn" onclick="refreshAllCachedData(this)">Обновить данные</button>
         `;
-        addMessage(msg, 'bot', refreshButtonHtml);
+        addBotMessage(msg, refreshButtonHtml);
     }
 
     async function refreshAllCachedData(btnElement) {
@@ -1208,7 +1221,7 @@
 
             // По окончании загрузки — второй образ плавно появляется из темноты
             setOfflineRingState(true, false);
-            addMessage("Кэши, маски и данные обновлены. Перезагрузка страницы...", 'bot');
+            addBotMessage("Кэши, маски и данные обновлены. Перезагрузка страницы...");
             
             setTimeout(() => {
                 window.location.reload();
@@ -1216,7 +1229,7 @@
 
         } catch (err) {
             setOfflineRingState(false, false);
-            addMessage("Не удалось полностью обновить данные. Проверьте подключение к сети.", 'bot');
+            addBotMessage("Не удалось полностью обновить данные. Проверьте подключение к сети.");
         } finally {
             isRefreshingCache = false;
             if (btnElement) {
